@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0c0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="KV">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Knowledge Vault</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#0b0c0f;--surface:#13151a;--s2:#1c1f27;--s3:#23263100;
+  --border:#2a2d38;--accent:#5b7fff;--a2:#ff6b6b;--a3:#4fc88a;
+  --text:#e8eaf0;--t2:#8b8fa8;--t3:#5a5e73;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'DM Mono',monospace}
+#app{display:flex;flex-direction:column;height:100%;max-width:480px;margin:0 auto;position:relative}
+
+/* ── Header ── */
+.header{
+  padding:calc(var(--safe-top) + 14px) 18px 14px;
+  background:var(--surface);border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;flex-shrink:0;
+}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;
+  display:flex;align-items:center;gap:8px;letter-spacing:-0.02em}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--accent);
+  box-shadow:0 0 8px var(--accent);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.3}}
+.hbtn{background:none;border:none;color:var(--accent);font-family:'DM Mono',monospace;
+  font-size:0.8rem;cursor:pointer;padding:6px 12px;border-radius:20px;
+  border:1px solid rgba(91,127,255,0.4)}
+
+/* ── Tabs ── */
+.tabs{display:flex;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0}
+.tab{flex:1;padding:11px 4px;text-align:center;font-size:0.7rem;color:var(--t3);
+  cursor:pointer;transition:all 0.15s;border-bottom:2px solid transparent;font-family:'DM Mono',monospace}
+.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* ── Scroll content ── */
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px}
+.scroll::-webkit-scrollbar{display:none}
+
+/* ── Search ── */
+.search-wrap{position:relative;margin-bottom:14px}
+.search-icon{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--t3);font-size:0.9rem}
+.search-input{width:100%;padding:10px 14px 10px 36px;background:var(--s2);
+  border:1px solid var(--border);border-radius:12px;color:var(--text);
+  font-family:'DM Mono',monospace;font-size:0.82rem;outline:none;
+  -webkit-appearance:none}
+.search-input:focus{border-color:var(--accent)}
+
+/* ── Section label ── */
+.sec-label{font-size:0.62rem;letter-spacing:0.1em;color:var(--t3);
+  text-transform:uppercase;margin:16px 0 8px;font-weight:600}
+
+/* ── Drive folder list ── */
+.folder-row{display:flex;align-items:center;gap:11px;padding:12px 14px;
+  background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  margin-bottom:8px;cursor:pointer;transition:all 0.15s}
+.folder-row:active{background:var(--s2);border-color:var(--accent)}
+.folder-icon{font-size:1.4rem;flex-shrink:0}
+.folder-info{flex:1;min-width:0}
+.folder-name{font-family:'Syne',sans-serif;font-weight:600;font-size:0.85rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.folder-sub{font-size:0.66rem;color:var(--t3);margin-top:2px}
+.folder-arrow{color:var(--t3);font-size:0.8rem;flex-shrink:0}
+
+/* ── File card (compact for mobile) ── */
+.file-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;
+  padding:13px 14px;margin-bottom:8px;cursor:pointer;transition:all 0.15s;
+  display:flex;align-items:flex-start;gap:11px}
+.file-card:active{border-color:var(--accent);background:var(--s2)}
+.file-card-icon{font-size:1.5rem;flex-shrink:0;line-height:1;margin-top:1px}
+.file-card-body{flex:1;min-width:0}
+.file-card-name{font-family:'Syne',sans-serif;font-weight:600;font-size:0.83rem;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
+.file-card-meta{font-size:0.66rem;color:var(--t3);margin-top:3px;display:flex;gap:6px;align-items:center}
+.file-card-tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:0.66rem;font-weight:500}
+.file-card-summary{font-size:0.73rem;color:var(--t2);margin-top:6px;line-height:1.5;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ai-dot{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--accent);margin-right:3px}
+
+/* ── Bottom nav ── */
+.bottom-nav{
+  display:flex;background:var(--surface);border-top:1px solid var(--border);
+  padding-bottom:var(--safe-bottom);flex-shrink:0;
+}
+.bnav-item{flex:1;display:flex;flex-direction:column;align-items:center;
+  padding:10px 4px 8px;cursor:pointer;transition:all 0.15s;gap:3px}
+.bnav-icon{font-size:1.2rem;line-height:1}
+.bnav-label{font-size:0.6rem;color:var(--t3);font-family:'DM Mono',monospace}
+.bnav-item.active .bnav-label{color:var(--accent)}
+.bnav-item.active .bnav-icon{filter:drop-shadow(0 0 4px var(--accent))}
+
+/* ── FAB ── */
+.fab{position:fixed;bottom:calc(var(--safe-bottom) + 72px);right:18px;
+  width:52px;height:52px;border-radius:50%;background:var(--accent);
+  border:none;color:#fff;font-size:1.5rem;cursor:pointer;
+  box-shadow:0 4px 20px rgba(91,127,255,0.5);display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;z-index:50}
+.fab:active{transform:scale(0.93)}
+
+/* ── Modal ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.75);
+  backdrop-filter:blur(6px);z-index:200;display:flex;flex-direction:column;
+  justify-content:flex-end;animation:fadeIn 0.15s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.modal-sheet{background:var(--surface);border-radius:20px 20px 0 0;
+  padding:0 0 var(--safe-bottom);max-height:90vh;display:flex;flex-direction:column;
+  animation:slideUp 0.2s}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.modal-handle{width:36px;height:4px;border-radius:2px;background:var(--border);
+  margin:10px auto 4px}
+.modal-head{padding:12px 18px 12px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;flex-shrink:0}
+.modal-title{font-family:'Syne',sans-serif;font-weight:700;font-size:0.95rem}
+.modal-close{background:none;border:none;color:var(--t2);font-size:1.1rem;cursor:pointer;padding:4px}
+.modal-body{padding:16px 18px;overflow-y:auto;flex:1}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0}
+
+/* ── Form ── */
+.form-group{margin-bottom:14px}
+.form-label{display:block;font-size:0.65rem;color:var(--t3);
+  text-transform:uppercase;letter-spacing:0.08em;margin-bottom:6px}
+.form-input,.form-textarea{width:100%;padding:10px 13px;background:var(--s2);
+  border:1px solid var(--border);border-radius:10px;color:var(--text);
+  font-family:'DM Mono',monospace;font-size:0.82rem;outline:none;
+  -webkit-appearance:none;resize:vertical}
+.form-input:focus,.form-textarea:focus{border-color:var(--accent)}
+
+/* ── Buttons ── */
+.btn{font-family:'DM Mono',monospace;font-size:0.78rem;font-weight:500;
+  padding:11px 16px;border-radius:10px;border:1px solid var(--border);
+  cursor:pointer;transition:all 0.15s;display:flex;align-items:center;justify-content:center;gap:6px;
+  -webkit-appearance:none}
+.btn:active{opacity:0.75;transform:scale(0.97)}
+.btn-p{background:var(--accent);color:#fff;border-color:var(--accent);flex:1}
+.btn-g{background:transparent;color:var(--t2)}
+.btn-d{background:transparent;color:var(--a2);border-color:var(--a2)}
+.btn:disabled{opacity:0.4}
+
+/* ── Drive file picker ── */
+.drive-item{display:flex;align-items:center;gap:10px;padding:10px 12px;
+  border-radius:10px;cursor:pointer;border:1px solid transparent;margin-bottom:4px;transition:all 0.15s}
+.drive-item:active{background:var(--s2)}
+.drive-item.sel{background:rgba(91,127,255,0.1);border-color:var(--accent)}
+.drive-item-name{font-size:0.8rem;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.drive-item-type{font-size:0.64rem;color:var(--t3);flex-shrink:0}
+
+/* ── Upload zone ── */
+.upload-zone{border:2px dashed var(--border);border-radius:14px;padding:28px 20px;
+  text-align:center;cursor:pointer;transition:all 0.15s;margin-bottom:14px}
+.upload-zone.drag{border-color:var(--accent);background:rgba(91,127,255,0.07)}
+.upload-zone input{display:none}
+.upload-icon{font-size:2.2rem;margin-bottom:8px;opacity:0.5}
+.upload-text{font-size:0.8rem;color:var(--t2);line-height:1.5}
+.upload-text span{color:var(--accent)}
+
+/* ── Breadcrumb ── */
+.breadcrumb{display:flex;align-items:center;gap:6px;margin-bottom:12px;overflow-x:auto;
+  white-space:nowrap;padding-bottom:4px}
+.breadcrumb::-webkit-scrollbar{display:none}
+.bc-item{font-size:0.72rem;color:var(--t3);cursor:pointer;flex-shrink:0}
+.bc-item:hover{color:var(--accent)}
+.bc-sep{color:var(--t3);font-size:0.65rem;flex-shrink:0}
+.bc-item.current{color:var(--text);cursor:default}
+
+/* ── Type filter pills ── */
+.type-pills{display:flex;gap:6px;margin-bottom:12px;overflow-x:auto;padding-bottom:2px}
+.type-pills::-webkit-scrollbar{display:none}
+.pill{font-size:0.68rem;padding:4px 11px;border-radius:99px;border:1px solid var(--border);
+  background:transparent;color:var(--t2);cursor:pointer;font-family:'DM Mono',monospace;
+  white-space:nowrap;flex-shrink:0;transition:all 0.15s;-webkit-appearance:none}
+.pill.act{background:rgba(91,127,255,0.13);border-color:var(--accent);color:var(--accent)}
+
+/* ── Empty ── */
+.empty{text-align:center;padding:50px 20px}
+.empty-icon{font-size:3rem;margin-bottom:10px;opacity:0.2}
+.empty-text{font-size:0.8rem;color:var(--t3);line-height:1.6}
+
+/* ── Toast ── */
+.toast{position:fixed;bottom:calc(var(--safe-bottom) + 80px);left:50%;
+  transform:translateX(-50%);background:var(--s2);border:1px solid var(--border);
+  border-radius:20px;padding:9px 18px;font-size:0.76rem;
+  box-shadow:0 4px 20px rgba(0,0,0,0.5);z-index:500;white-space:nowrap;
+  animation:slideUp 0.2s}
+.toast.s{border-color:var(--a3);color:var(--a3)}
+.toast.e{border-color:var(--a2);color:var(--a2)}
+
+/* ── AI badge ── */
+.ai-badge{display:inline-flex;align-items:center;gap:3px;font-size:0.61rem;
+  padding:2px 7px;border-radius:99px;background:rgba(91,127,255,0.13);
+  color:var(--accent);border:1px solid rgba(91,127,255,0.27)}
+
+/* ── Spinner ── */
+.spin{width:16px;height:16px;border:2px solid var(--border);
+  border-top-color:var(--accent);border-radius:50%;animation:sp 0.7s linear infinite;flex-shrink:0}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ── AI box in detail ── */
+.ai-box{background:rgba(91,127,255,0.07);border:1px solid rgba(91,127,255,0.19);
+  border-radius:10px;padding:12px 13px;margin-bottom:14px}
+.ai-box-head{display:flex;align-items:center;gap:7px;margin-bottom:8px}
+.ai-summary{font-size:0.78rem;color:var(--t2);line-height:1.55}
+.kp{margin-top:8px;padding-left:14px}
+.kp li{font-size:0.72rem;color:var(--t3);margin-bottom:3px}
+
+/* Project badge */
+.project-badge{display:inline-block;font-size:0.62rem;padding:2px 7px;border-radius:99px;
+  background:rgba(79,200,138,0.13);color:var(--a3);border:1px solid rgba(79,200,138,0.27);margin-top:3px}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <div class="logo"><div class="dot"></div>KNOWLEDGE VAULT</div>
+    <button class="hbtn" id="refreshBtn">↻ 更新</button>
+  </div>
+  <div class="tabs">
+    <div class="tab active" data-tab="vault">📁 保存済み</div>
+    <div class="tab" data-tab="drive">☁ Drive</div>
+    <div class="tab" data-tab="upload">📤 端末から</div>
+  </div>
+  <div class="scroll" id="mainScroll">
+    <!-- dynamic content -->
+  </div>
+  <div class="bottom-nav">
+    <div class="bnav-item active" data-nav="vault"><div class="bnav-icon">📂</div><div class="bnav-label">保存済み</div></div>
+    <div class="bnav-item" data-nav="drive"><div class="bnav-icon">☁</div><div class="bnav-label">Drive</div></div>
+    <div class="bnav-item" data-nav="upload"><div class="bnav-icon">📤</div><div class="bnav-label">端末から</div></div>
+    <div class="bnav-item" data-nav="search"><div class="bnav-icon">🔍</div><div class="bnav-label">検索</div></div>
+  </div>
+</div>
+
+<!-- Modals injected by JS -->
+<div id="modalRoot"></div>
+<div id="toastRoot"></div>
+
+<script>
+// ─── Data ─────────────────────────────────────────────────────────────────────
+const STORAGE_KEY = 'kv_vault_v3';
+const TAG_COLORS = ['#5b7fff','#ff6b6b','#4fc88a','#f7c94f','#c44ff7','#f74f9e','#4fd4f7','#ff9f4f'];
+
+// Drive folder tree (松田翔配下の物件フォルダ)
+const DRIVE_TREE = {
+  root: { id:'1-9z_c0BbZHYMK7gWRvPtOFMKotM10D95', name:'松田翔', children:[
+    { id:'1eXzW-2jVyxhYbAz2SC6JTSwOfR8qzoGX', name:'065東品川ホテル', children:[
+      { id:'1DKvqHpzbPirMi2eJIZzAxspII_vtA7d6', name:'FFE', children:[] },
+    ]},
+    { id:'1e_MSNBcqIOzg22yddagp7YSQp2gdKBdp', name:'060山下邸2', children:[
+      { id:'1mZIwvnhdYi8lRNoGjoY5dZIWdCyq5Gh9', name:'現場', children:[
+        { id:'1nzydu9ku2cXpcpoU192hM06ppDjkA9aD', name:'プレカット', children:[] },
+        { id:'1oAhVxlPEy-afzdO8QRrHys9RnY7yuI3g', name:'住宅設備機器', children:[] },
+        { id:'1oEs6T0izHKuEqRQlWKWuFUFcoXNKZM08', name:'設備図', children:[] },
+      ]},
+      { id:'1mc5kQq0bpt-ZGPG0Hg_bmC2rlr-JLWtF', name:'見積', children:[
+        { id:'1p4NgwSovhOaqeI0qH7Ttic3lld5bnQz7', name:'プロジェクトA', children:[] },
+      ]},
+    ]},
+    { id:'1gK5sySGaa9bLSaTPv9RmiMQIQtYRwADS', name:'旧物件アーカイブ', children:[
+      { id:'1H88O8MRDySeo_hNMNN53gj0bY46EXM4B', name:'山下邸', children:[] },
+      { id:'1IxcLi29kpSurcBHJ2N4XT5af4UBPk9wm', name:'SENNA', children:[] },
+      { id:'1H_4TfZPEz-4C9GdGtezfJIwadGWE9OaF', name:'中井さん', children:[] },
+      { id:'1HVUPnpdk8wfGn6t8I8sJDIq63Lc-OpBI', name:'麻布10番PDF', children:[] },
+      { id:'1GdlnWeldASPgZvjkCEqYEorWpq1sxdiQ', name:'アスロック？', children:[] },
+      { id:'1HSAjURsW14FYe8qzaD3mI2RI6n8zQaro', name:'Lumion素材', children:[] },
+    ]},
+  ]}
+};
+
+// Preloaded files per folder (from previous Drive query)
+const DRIVE_FILES_BY_FOLDER = {
+  '1eXzW-2jVyxhYbAz2SC6JTSwOfR8qzoGX':[
+    {id:'1BJOP4GYc6eocUg_ZRsruM-B7mgiOpbjY',title:'065_A東品川20.vwx',mimeType:'application/octet-stream',modifiedTime:'2024-08-19'},
+    {id:'1CXcnP1zsV5MQFw90whRRgCW8EmZxefvx',title:'065_A東品川19.vwx',mimeType:'application/octet-stream',modifiedTime:'2024-08-19'},
+    {id:'1CmYDdz75LmmhorMGhwNwzknj3ix2Htwp',title:'☆第一リアルター面積表_東品川ホテル240816.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',modifiedTime:'2024-08-19'},
+  ],
+  '1DKvqHpzbPirMi2eJIZzAxspII_vtA7d6':[
+    {id:'1KR9kv4b81Csqm8hKtKlMfd23D8MiS1vv',title:'蔵前2丁目家具図面20240808.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-16'},
+    {id:'1KRAQLuDEtui6uATYDSZLQRXdCnVm3G9Y',title:'京都七条家具図面20240808.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-16'},
+  ],
+  '1e_MSNBcqIOzg22yddagp7YSQp2gdKBdp':[
+    {id:'13NPA_3L7lbR3VWsAIGHHsvf5vWv9dn6D',title:'060_A-16山下邸Ⅱ平面詳細30.vwx',mimeType:'application/octet-stream',modifiedTime:'2024-08-19'},
+    {id:'1yxF7C6Xie0snwBPo0i0Rij0obWuONSSH',title:'060S構造図10.vwx',mimeType:'application/octet-stream',modifiedTime:'2024-08-19'},
+  ],
+  '1nzydu9ku2cXpcpoU192hM06ppDjkA9aD':[
+    {id:'1sUWjkaTtabpsCqWk2juGaYxZHQ19NhsE',title:'本天沼の住居計画 PC図面【0806】.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1sSVHIEEpDDXnbVgncvvAM17IUKxyGBPv',title:'本天沼の住居計画 PC図面チェック.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+  ],
+  '1oAhVxlPEy-afzdO8QRrHys9RnY7yuI3g':[
+    {id:'1yWqSB2NGygpppdDKKMdfrqbfnWP2G6uf',title:'AP_624-927_A.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yXjdibjWc3HzElP7lUAtGet3b3PPwK5I',title:'リジャスト1401Z.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yYEITR3ky_blTBIwrPwpEOJE0OpIluGc',title:'LIXIL 図面 LF-WJ50KQA.PDF',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yimcNR9cSOQjkm70v_VMpgM83qYqTlvG',title:'テクノテック 図面.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yjfRi1xcGcFVaJVKNati458IQuOKPUZ0',title:'カイダーベースボード.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yqaMJ6fBFGzE4SntQreeQHiyC721JgNI',title:'TOTO 図面 T28AKUH13.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yezKRgO6Ctwu7OmmzztvTcQfML2i70JT',title:'カクダイ 図面.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1yg4f8jr9htruDU2I_WeJUEo8yt1z8c5F',title:'河淳 SC-611 図面.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+    {id:'1ykk7pdr5hfma_oRiSBeSm7RsxtU7fp5G',title:'河淳 SC-463 図面.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+  ],
+  '1oEs6T0izHKuEqRQlWKWuFUFcoXNKZM08':[
+    {id:'1sXW3L2s_KDDY0T2XWZXReIJpvQqVdAu5',title:'(仮称)本天沼の住居計画 1F、2F 2024.08.12.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+  ],
+  '1mc5kQq0bpt-ZGPG0Hg_bmC2rlr-JLWtF':[
+    {id:'1ogvWNqCJm-4D8lXvTolehVuj-MHvtf-8',title:'★御見積書（本天沼の住居計画）2024.7.27.pdf',mimeType:'application/pdf',modifiedTime:'2024-08-19'},
+  ],
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let state = {
+  tab: 'vault',
+  vault: [],
+  tags: [],
+  search: '',
+  typeFilter: 'all',
+  driveStack: [DRIVE_TREE.root], // breadcrumb stack
+  modal: null,
+  toast: null,
+};
+
+// ─── Storage ──────────────────────────────────────────────────────────────────
+async function loadVault() {
+  try {
+    const r = await window.storage.get(STORAGE_KEY);
+    if (r?.value) { const d=JSON.parse(r.value); state.vault=d.vault||[]; state.tags=d.tags||[]; }
+  } catch(e) { try { const raw=localStorage.getItem(STORAGE_KEY); if(raw){const d=JSON.parse(raw);state.vault=d.vault||[];state.tags=d.tags||[];} } catch{} }
+}
+async function saveVault() {
+  const data = JSON.stringify({vault:state.vault,tags:state.tags});
+  try { await window.storage.set(STORAGE_KEY, data); } catch { try { localStorage.setItem(STORAGE_KEY, data); } catch{} }
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+const FILE_ICONS = {pdf:'📄',image:'🖼️',video:'🎬',audio:'🎵',spreadsheet:'📊',doc:'📝',cad:'📐',default:'📁'};
+const FILE_LABELS = {pdf:'PDF',image:'画像',video:'動画',audio:'音声',spreadsheet:'表計算',doc:'文書',cad:'CAD',default:'その他'};
+
+function getFileType(mimeType='', name='') {
+  const n = name.toLowerCase();
+  if (mimeType.includes('pdf')||n.endsWith('.pdf')) return 'pdf';
+  if (mimeType.includes('image')||n.match(/\.(heic|png|jpg|jpeg|gif|webp)$/)) return 'image';
+  if (mimeType.includes('video')) return 'video';
+  if (mimeType.includes('audio')) return 'audio';
+  if (mimeType.includes('spreadsheet')||n.match(/\.(xlsx|xls|csv)$/)) return 'spreadsheet';
+  if (mimeType.includes('document')||n.match(/\.(doc|docx)$/)) return 'doc';
+  if (n.endsWith('.vwx')||n.endsWith('.dwg')) return 'cad';
+  return 'default';
+}
+
+function tagColor(tag, allTags) {
+  const i = allTags.indexOf(tag);
+  return TAG_COLORS[(i>=0?i:0) % TAG_COLORS.length];
+}
+
+function showToast(text, type='s') {
+  const el = document.createElement('div');
+  el.className = `toast ${type}`;
+  el.textContent = (type==='s'?'✓ ':'✕ ') + text;
+  document.getElementById('toastRoot').innerHTML = '';
+  document.getElementById('toastRoot').appendChild(el);
+  setTimeout(() => el.remove(), 2700);
+}
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function render() {
+  const scroll = document.getElementById('mainScroll');
+  if (state.tab === 'vault') scroll.innerHTML = renderVault();
+  else if (state.tab === 'drive') scroll.innerHTML = renderDrive();
+  else if (state.tab === 'upload') scroll.innerHTML = renderUpload();
+  else if (state.tab === 'search') scroll.innerHTML = renderSearch();
+  bindEvents();
+  // Tabs
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab===state.tab));
+  document.querySelectorAll('.bnav-item').forEach(t => t.classList.toggle('active', t.dataset.nav===state.tab));
+}
+
+// ── Vault tab ─────────────────────────────────────────────────────────────────
+function renderVault() {
+  const types = [...new Set(state.vault.map(v=>v.type))];
+  const pills = ['all',...types].map(t =>
+    `<button class="pill ${state.typeFilter===t?'act':''}" data-pill="${t}">${t==='all'?'すべて':FILE_LABELS[t]||t}</button>`
+  ).join('');
+
+  const filtered = state.vault.filter(v => {
+    const mt = state.typeFilter==='all'||v.type===state.typeFilter;
+    return mt;
+  });
+
+  if (state.vault.length === 0) return `
+    <div class="empty"><div class="empty-icon">🗂️</div>
+    <div class="empty-text">まだファイルがありません<br>DriveまたはSから追加してください</div></div>`;
+
+  const cards = filtered.map(f => {
+    const tags = (f.tags||[]).slice(0,3).map((t,i)=>`<span class="tag" style="background:${tagColor(t,state.tags)}22;color:${tagColor(t,state.tags)}">${t}</span>`).join('');
+    return `<div class="file-card" data-detail="${f.id}">
+      <div class="file-card-icon">${FILE_ICONS[f.type]||FILE_ICONS.default}</div>
+      <div class="file-card-body">
+        <div class="file-card-name">${esc(f.name)}</div>
+        <div class="file-card-meta">
+          <span>${FILE_LABELS[f.type]||'その他'}</span>
+          ${f.projectName?`<span class="project-badge">${esc(f.projectName)}</span>`:''}
+          ${f.aiDone?'<span class="ai-badge">✦ AI</span>':''}
+        </div>
+        ${(f.tags||[]).length?`<div class="file-card-tags">${tags}</div>`:''}
+        ${f.summary&&f.summary!=='要約中...'?`<div class="file-card-summary">${esc(f.summary)}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+
+  return `
+    <div class="type-pills">${pills}</div>
+    <div class="sec-label">${filtered.length} 件</div>
+    ${cards}
+    <div style="height:20px"></div>`;
+}
+
+// ── Drive tab ─────────────────────────────────────────────────────────────────
+function renderDrive() {
+  const current = state.driveStack[state.driveStack.length-1];
+  const bc = state.driveStack.map((f,i) =>
+    `<span class="bc-item ${i===state.driveStack.length-1?'current':''}" data-bc="${i}">${esc(f.name)}</span>`
+    + (i<state.driveStack.length-1?'<span class="bc-sep">›</span>':'')
+  ).join('');
+
+  // Sub-folders
+  const subFolders = (current.children||[]).map(f => `
+    <div class="folder-row" data-folder="${f.id}">
+      <div class="folder-icon">📁</div>
+      <div class="folder-info">
+        <div class="folder-name">${esc(f.name)}</div>
+        <div class="folder-sub">フォルダ</div>
+      </div>
+      <div class="folder-arrow">›</div>
+    </div>`).join('');
+
+  // Files in current folder
+  const files = (DRIVE_FILES_BY_FOLDER[current.id]||[]);
+  const fileRows = files.map(f => {
+    const ft = getFileType(f.mimeType, f.title);
+    const inVault = state.vault.some(v=>v.driveId===f.id);
+    return `<div class="drive-item ${inVault?'sel':''}" data-add-drive="${f.id}"
+      data-title="${esc(f.title)}" data-mime="${f.mimeType}" data-project="${esc(current.name)}">
+      <span style="font-size:1.3rem">${FILE_ICONS[ft]}</span>
+      <span class="drive-item-name">${esc(f.title)}</span>
+      <span class="drive-item-type">${inVault?'✓ 登録済':FILE_LABELS[ft]}</span>
+    </div>`;
+  }).join('');
+
+  const empty = !subFolders && !files.length ? `<div class="empty"><div class="empty-icon">📂</div><div class="empty-text">このフォルダにはファイルがありません</div></div>` : '';
+
+  return `
+    <div class="breadcrumb">${bc}</div>
+    ${subFolders ? `<div class="sec-label">フォルダ</div>${subFolders}` : ''}
+    ${files.length ? `<div class="sec-label">ファイル（タップで登録）</div>${fileRows}` : ''}
+    ${empty}
+    <div style="height:20px"></div>`;
+}
+
+// ── Upload tab ────────────────────────────────────────────────────────────────
+function renderUpload() {
+  return `
+    <div class="sec-label">端末のファイルから追加</div>
+    <div class="upload-zone" id="uploadZone">
+      <input type="file" id="fileInput" accept="*/*" multiple>
+      <div class="upload-icon">📂</div>
+      <div class="upload-text">タップしてファイルを選択<br><span>または画像・PDFをここにドロップ</span></div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">タグ（カンマ区切り）</label>
+      <input class="form-input" id="uploadTags" placeholder="建築, 図面, 2024...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">物件名 / プロジェクト</label>
+      <input class="form-input" id="uploadProject" placeholder="065東品川ホテル">
+    </div>
+    <div class="form-group">
+      <label class="form-label">メモ</label>
+      <textarea class="form-textarea" id="uploadMemo" rows="3" placeholder="このファイルについてのメモ..."></textarea>
+    </div>
+    <div id="selectedFiles" style="margin-bottom:12px"></div>
+    <button class="btn btn-p" id="uploadBtn" disabled>追加する</button>
+    <div style="height:30px"></div>`;
+}
+
+// ── Search tab ────────────────────────────────────────────────────────────────
+function renderSearch() {
+  const q = state.search.toLowerCase();
+  const results = q ? state.vault.filter(v =>
+    v.name?.toLowerCase().includes(q) ||
+    (v.summary||'').toLowerCase().includes(q) ||
+    (v.memo||'').toLowerCase().includes(q) ||
+    (v.tags||[]).some(t=>t.toLowerCase().includes(q)) ||
+    (v.projectName||'').toLowerCase().includes(q)
+  ) : [];
+
+  const cards = results.map(f => `
+    <div class="file-card" data-detail="${f.id}">
+      <div class="file-card-icon">${FILE_ICONS[f.type]||FILE_ICONS.default}</div>
+      <div class="file-card-body">
+        <div class="file-card-name">${esc(f.name)}</div>
+        <div class="file-card-meta">
+          ${f.projectName?`<span class="project-badge">${esc(f.projectName)}</span>`:''}
+        </div>
+      </div>
+    </div>`).join('');
+
+  return `
+    <div class="search-wrap">
+      <span class="search-icon">⌕</span>
+      <input class="search-input" id="searchInput" placeholder="名前・要約・タグ・物件名..." value="${esc(state.search)}">
+    </div>
+    ${q ? `<div class="sec-label">${results.length} 件</div>${cards||'<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">該当なし</div></div>'}` : '<div class="empty"><div class="empty-icon">🔍</div><div class="empty-text">キーワードを入力してください</div></div>'}
+    <div style="height:20px"></div>`;
+}
+
+// ─── Event binding ────────────────────────────────────────────────────────────
+function bindEvents() {
+  // Type pills
+  document.querySelectorAll('[data-pill]').forEach(el => el.addEventListener('click', () => {
+    state.typeFilter = el.dataset.pill; render();
+  }));
+
+  // File card detail
+  document.querySelectorAll('[data-detail]').forEach(el => el.addEventListener('click', () => {
+    const f = state.vault.find(v=>v.id===el.dataset.detail);
+    if (f) openDetailModal(f);
+  }));
+
+  // Drive folder nav
+  document.querySelectorAll('[data-folder]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.folder;
+    const find = (node) => {
+      if (node.id === id) return node;
+      for (const c of (node.children||[])) { const r=find(c); if(r) return r; }
+    };
+    const found = find(DRIVE_TREE.root);
+    if (found) { state.driveStack.push(found); render(); }
+  }));
+
+  // Breadcrumb
+  document.querySelectorAll('[data-bc]').forEach(el => el.addEventListener('click', () => {
+    const idx = parseInt(el.dataset.bc);
+    state.driveStack = state.driveStack.slice(0, idx+1);
+    render();
+  }));
+
+  // Add from Drive
+  document.querySelectorAll('[data-add-drive]').forEach(el => el.addEventListener('click', () => {
+    const id = el.dataset.addDrive;
+    if (state.vault.some(v=>v.driveId===id)) { showToast('すでに登録済みです'); return; }
+    openDriveAddModal({
+      id, title:el.dataset.title, mimeType:el.dataset.mime, project:el.dataset.project,
+      viewUrl:`https://drive.google.com/file/d/${id}/view`
+    });
+  }));
+
+  // Upload zone
+  const zone = document.getElementById('uploadZone');
+  const input = document.getElementById('fileInput');
+  if (zone && input) {
+    zone.addEventListener('click', () => input.click());
+    input.addEventListener('change', () => handleFileSelect(input.files));
+    zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('drag'); });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag'));
+    zone.addEventListener('drop', e => { e.preventDefault(); zone.classList.remove('drag'); handleFileSelect(e.dataTransfer.files); });
+    const uploadBtn = document.getElementById('uploadBtn');
+    if (uploadBtn) uploadBtn.addEventListener('click', doUpload);
+  }
+
+  // Search input
+  const si = document.getElementById('searchInput');
+  if (si) si.addEventListener('input', () => { state.search = si.value; render(); });
+}
+
+// ─── File select (upload) ─────────────────────────────────────────────────────
+let pendingFiles = [];
+function handleFileSelect(files) {
+  pendingFiles = Array.from(files);
+  const el = document.getElementById('selectedFiles');
+  const btn = document.getElementById('uploadBtn');
+  if (el) el.innerHTML = pendingFiles.map(f => `
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--s2);border-radius:8px;margin-bottom:6px;font-size:0.78rem">
+      <span>${FILE_ICONS[getFileType('',f.name)]||FILE_ICONS.default}</span>
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1">${esc(f.name)}</span>
+      <span style="color:var(--t3);flex-shrink:0">${(f.size/1024).toFixed(0)}KB</span>
+    </div>`).join('');
+  if (btn) btn.disabled = pendingFiles.length === 0;
+}
+
+async function doUpload() {
+  if (!pendingFiles.length) return;
+  const tags = (document.getElementById('uploadTags')?.value||'').split(',').map(t=>t.trim()).filter(Boolean);
+  const memo = document.getElementById('uploadMemo')?.value||'';
+  const project = document.getElementById('uploadProject')?.value||'';
+  const btn = document.getElementById('uploadBtn');
+  if (btn) { btn.textContent='追加中...'; btn.disabled=true; }
+
+  for (const file of pendingFiles) {
+    const type = getFileType(file.type||'', file.name);
+    // Read as base64 for images, otherwise just name
+    let preview = null;
+    if (type==='image') {
+      try { preview = await readAsDataURL(file); } catch{}
+    }
+    const entry = {
+      id: Date.now().toString() + Math.random().toString(36).slice(2),
+      name: file.name,
+      type,
+      source: 'local',
+      localPreview: preview,
+      fileSize: file.size,
+      tags, memo, projectName: project,
+      summary: '要約中...',
+      aiDone: false,
+      addedAt: new Date().toISOString(),
+    };
+    state.vault.unshift(entry);
+    state.tags = [...new Set([...state.tags, ...tags])];
+    await saveVault();
+    // AI analyze
+    bgAnalyze(entry);
+  }
+  pendingFiles = [];
+  showToast(`${pendingFiles.length||''}ファイルを追加しました ✓`);
+  state.tab = 'vault';
+  render();
+}
+
+function readAsDataURL(file) {
+  return new Promise((res,rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = rej;
+    r.readAsDataURL(file);
+  });
+}
+
+// ─── Drive Add Modal ──────────────────────────────────────────────────────────
+function openDriveAddModal(driveFile) {
+  const type = getFileType(driveFile.mimeType, driveFile.title);
+  const html = `
+    <div class="modal-overlay" id="addModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-head">
+          <span class="modal-title">${FILE_ICONS[type]} ${esc(driveFile.title)}</span>
+          <button class="modal-close" id="modalClose">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label class="form-label">物件名 / プロジェクト</label>
+            <input class="form-input" id="mdProject" value="${esc(driveFile.project||'')}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">タグ（カンマ区切り）</label>
+            <input class="form-input" id="mdTags" placeholder="建築, 図面, 2024">
+          </div>
+          <div class="form-group">
+            <label class="form-label">メモ</label>
+            <textarea class="form-textarea" id="mdMemo" rows="3"></textarea>
+          </div>
+          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.78rem;color:var(--t2)">
+            <input type="checkbox" id="mdAI" checked style="accent-color:var(--accent)">
+            <span class="ai-badge">✦ AI</span> 自動要約・タグ提案
+          </label>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-g" id="modalCancel">キャンセル</button>
+          <button class="btn btn-p" id="modalAdd">追加する</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modalRoot').innerHTML = html;
+
+  document.getElementById('modalClose').onclick = closeModal;
+  document.getElementById('modalCancel').onclick = closeModal;
+  document.getElementById('addModal').onclick = e => { if(e.target.id==='addModal') closeModal(); };
+  document.getElementById('modalAdd').onclick = async () => {
+    const tags = (document.getElementById('mdTags')?.value||'').split(',').map(t=>t.trim()).filter(Boolean);
+    const memo = document.getElementById('mdMemo')?.value||'';
+    const project = document.getElementById('mdProject')?.value||'';
+    const doAI = document.getElementById('mdAI')?.checked;
+    const entry = {
+      id: Date.now().toString(),
+      name: driveFile.title,
+      driveId: driveFile.id,
+      viewUrl: driveFile.viewUrl,
+      source: 'drive',
+      type,
+      tags, memo, projectName: project,
+      summary: doAI ? '要約中...' : '',
+      aiDone: false,
+      addedAt: new Date().toISOString(),
+    };
+    state.vault.unshift(entry);
+    state.tags = [...new Set([...state.tags, ...tags])];
+    await saveVault();
+    closeModal();
+    showToast('追加しました ✓');
+    if (doAI) setTimeout(() => bgAnalyze(entry), 300);
+    state.tab = 'vault';
+    render();
+  };
+}
+
+// ─── Detail Modal ─────────────────────────────────────────────────────────────
+function openDetailModal(file) {
+  const html = `
+    <div class="modal-overlay" id="detailModal">
+      <div class="modal-sheet">
+        <div class="modal-handle"></div>
+        <div class="modal-head">
+          <span class="modal-title">${FILE_ICONS[file.type]||FILE_ICONS.default} ${esc(file.name)}</span>
+          <button class="modal-close" id="modalClose">✕</button>
+        </div>
+        <div class="modal-body">
+          ${file.localPreview&&file.type==='image'?`<img src="${file.localPreview}" style="width:100%;border-radius:10px;margin-bottom:14px;max-height:200px;object-fit:cover">`:'' }
+          ${file.summary&&file.summary!=='要約中...'?`
+            <div class="ai-box">
+              <div class="ai-box-head"><span class="ai-badge">✦ AI要約</span></div>
+              <p class="ai-summary">${esc(file.summary)}</p>
+              ${file.keyPoints?`<ul class="kp">${file.keyPoints.map(p=>`<li>${esc(p)}</li>`).join('')}</ul>`:''}
+            </div>`:'' }
+          ${file.suggestedTags?`
+            <div class="form-group">
+              <label class="form-label">AIタグ提案</label>
+              <div style="display:flex;flex-wrap:wrap;gap:5px" id="sugTags">
+                ${file.suggestedTags.map((t,i)=>`<span class="tag" style="background:${TAG_COLORS[i%TAG_COLORS.length]}22;color:${TAG_COLORS[i%TAG_COLORS.length]};cursor:pointer;padding:4px 10px;border-radius:99px;font-size:0.7rem" data-sug="${esc(t)}">+ ${esc(t)}</span>`).join('')}
+              </div>
+            </div>`:''}
+          <div class="form-group">
+            <label class="form-label">タグ</label>
+            <input class="form-input" id="dtTags" value="${esc((file.tags||[]).join(', '))}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">物件名</label>
+            <input class="form-input" id="dtProject" value="${esc(file.projectName||'')}">
+          </div>
+          <div class="form-group">
+            <label class="form-label">メモ</label>
+            <textarea class="form-textarea" id="dtMemo" rows="3">${esc(file.memo||'')}</textarea>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:8px;flex-wrap:wrap">
+            <button class="btn btn-g" id="dtAnalyze" style="font-size:0.72rem;padding:7px 12px">✦ AI再分析</button>
+            ${file.viewUrl?`<a href="${file.viewUrl}" target="_blank" class="btn btn-g" style="font-size:0.72rem;padding:7px 12px;text-decoration:none;color:var(--accent)">Drive →</a>`:''}
+          </div>
+          <div style="font-size:0.64rem;color:var(--t3)">追加: ${new Date(file.addedAt).toLocaleString('ja-JP')}</div>
+        </div>
+        <div class="modal-foot">
+          <button class="btn btn-d" id="dtDelete" style="padding:10px 14px;font-size:0.74rem">削除</button>
+          <button class="btn btn-p" id="dtSave">保存</button>
+        </div>
+      </div>
+    </div>`;
+  document.getElementById('modalRoot').innerHTML = html;
+
+  document.getElementById('modalClose').onclick = closeModal;
+  document.getElementById('detailModal').onclick = e => { if(e.target.id==='detailModal') closeModal(); };
+
+  // Suggested tag click
+  document.querySelectorAll('[data-sug]').forEach(el => el.addEventListener('click', () => {
+    const inp = document.getElementById('dtTags');
+    const cur = inp.value.split(',').map(t=>t.trim()).filter(Boolean);
+    if (!cur.includes(el.dataset.sug)) inp.value = [...cur, el.dataset.sug].join(', ');
+  }));
+
+  document.getElementById('dtSave').onclick = async () => {
+    const tags = (document.getElementById('dtTags')?.value||'').split(',').map(t=>t.trim()).filter(Boolean);
+    const memo = document.getElementById('dtMemo')?.value||'';
+    const project = document.getElementById('dtProject')?.value||'';
+    state.vault = state.vault.map(v => v.id===file.id ? {...v,tags,memo,projectName:project} : v);
+    state.tags = [...new Set([...state.tags,...tags])];
+    await saveVault();
+    closeModal(); showToast('保存しました ✓'); render();
+  };
+
+  document.getElementById('dtDelete').onclick = async () => {
+    if (!confirm('削除しますか？')) return;
+    state.vault = state.vault.filter(v=>v.id!==file.id);
+    await saveVault();
+    closeModal(); showToast('削除しました','e'); render();
+  };
+
+  document.getElementById('dtAnalyze').onclick = async () => {
+    const btn = document.getElementById('dtAnalyze');
+    btn.disabled = true; btn.innerHTML = '<div class="spin" style="width:13px;height:13px;margin:0 auto"></div>';
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:700,
+          system:'Respond ONLY with valid JSON (no markdown): {"summary":"2-3 sentence Japanese summary","keyPoints":["p1","p2","p3"],"suggestedTags":["t1","t2"]}',
+          messages:[{role:'user',content:`File:"${file.name}"(${file.type}). Project:"${file.projectName||''}". Memo:"${file.memo||''}". Japanese summary.`}]})
+      });
+      const data = await res.json();
+      const txt = data.content?.find(b=>b.type==='text')?.text||'';
+      const p = JSON.parse(txt.replace(/```json|```/g,'').trim());
+      state.vault = state.vault.map(v=>v.id===file.id?{...v,summary:p.summary,keyPoints:p.keyPoints,suggestedTags:p.suggestedTags,aiDone:true}:v);
+      state.tags = [...new Set([...state.tags,...(p.suggestedTags||[])])];
+      await saveVault();
+      closeModal(); showToast('AI分析完了 ✦'); render();
+      openDetailModal({...file,summary:p.summary,keyPoints:p.keyPoints,suggestedTags:p.suggestedTags,aiDone:true});
+    } catch { btn.disabled=false; btn.textContent='✦ AI再分析'; showToast('エラー','e'); }
+  };
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+// ─── BG AI analyze ────────────────────────────────────────────────────────────
+async function bgAnalyze(entry) {
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:600,
+        system:'Respond ONLY with valid JSON: {"summary":"2-3 sentence Japanese summary","keyPoints":["p1","p2"],"suggestedTags":["t1","t2"]}',
+        messages:[{role:'user',content:`File:"${entry.name}"(${entry.type}). Project:"${entry.projectName||''}". Memo:"${entry.memo||''}". Japanese.`}]})
+    });
+    const data = await res.json();
+    const txt = data.content?.find(b=>b.type==='text')?.text||'';
+    const p = JSON.parse(txt.replace(/```json|```/g,'').trim());
+    state.vault = state.vault.map(v=>v.id===entry.id
+      ?{...v,summary:p.summary,keyPoints:p.keyPoints,suggestedTags:p.suggestedTags,aiDone:true}:v);
+    state.tags = [...new Set([...state.tags,...(p.suggestedTags||[])])];
+    await saveVault();
+    if (state.tab==='vault') render();
+  } catch(e){ console.warn('AI fail',e); }
+}
+
+function esc(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Tab / Nav switching ──────────────────────────────────────────────────────
+document.querySelectorAll('[data-tab]').forEach(el => el.addEventListener('click', () => {
+  state.tab = el.dataset.tab; render();
+}));
+document.querySelectorAll('[data-nav]').forEach(el => el.addEventListener('click', () => {
+  state.tab = el.dataset.nav; render();
+}));
+document.getElementById('refreshBtn').addEventListener('click', () => {
+  showToast('最新データを反映しました'); render();
+});
+
+// ─── Boot ─────────────────────────────────────────────────────────────────────
+loadVault().then(() => render());
+
+// ─── PWA Service Worker ───────────────────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
